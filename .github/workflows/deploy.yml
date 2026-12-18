@@ -35,7 +35,7 @@ jobs:
       - if: steps.game.outputs.on == 'yes'
         uses: actions/checkout@v4
         with:
-          repository: cru-Luis-Rodriguez/bobblehead-boxing
+          repository: luisrodriguezcosme/bobblehead-boxing
           token: ${{ secrets.GAME_TOKEN }}
           path: game
           persist-credentials: false
