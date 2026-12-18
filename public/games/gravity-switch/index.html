@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravity Switch</title>
+<meta name="description" content="A useless box on a climbing gym wall. Flip gravity off, and the very dense monster in the box turns it back on.">
+<meta name="theme-color" content="#2f46d8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b2a92" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f46d8'/%3E%3Crect x='10' y='32' width='44' height='22' rx='5' fill='%23ffd23f' stroke='%230f1433' stroke-width='3'/%3E%3Cpath d='M30 38 L40 18' stroke='%230f1433' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='41' cy='16' r='6' fill='%23ff4f8b' stroke='%230f1433' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful toy with gym-wall energy
+   IDEA: a useless box bolted to a climbing gym wall
+   PICTURE: the gravity control box, its monster, gear floating around it
+   COLOUR/TYPE: cobalt wall, hold-yellow box, hold-pink accent, chalk white; Rubik
+   LAYOUT: small title, big stage, mode tabs, mode panel */
+:root{color-scheme:light dark;--bg:light-dark(#2f46d8,#1b2a92);--deep:light-dark(#2236c0,#131f74);--ink:#0f1433;--chalk:#fbfaf6;--yel:#ffd23f;--pink:#ff4f8b;--teal:#34d1bf;--mut:light-dark(#d3d9ff,#aab4f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--chalk);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;text-wrap:balance;margin:0}
+button,select,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>header{padding:22px 0 14px}header h1{font-size:clamp(32px,6vw,48px);font-weight:900}header p{margin:6px 0 0;color:var(--mut);max-width:62ch}</style>
+<header class="wrap"><h1>Gravity Switch</h1><p>Flip gravity off. Something very dense lives inside the box, and it wants gravity back on.</p></header>
+
+<style>
+.stage{position:relative;height:clamp(380px,60vh,560px);background:var(--deep) radial-gradient(circle,rgba(0,0,0,.3) 2.5px,transparent 3px) 0 0/34px 34px;border-radius:22px;overflow:hidden;box-shadow:inset 0 -16px 0 rgba(0,0,0,.18)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#mach{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:min(420px,94%);height:auto;z-index:1;overflow:visible}
+#sw{cursor:pointer}#sw:focus{outline:none}#sw:focus-visible .plate{stroke:var(--chalk);stroke-width:3}
+.status{position:absolute;left:14px;top:14px;right:110px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5}
+.pill{font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chalk);color:var(--ink);white-space:nowrap}
+.pill.off{background:var(--pink);color:#fff}.pill.mon{background:var(--ink);color:var(--yel)}
+@media(max-width:520px){.pill.mon{display:none}}
+#quip{font-weight:700;font-size:clamp(16px,2.3vw,21px);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mute{position:absolute;right:12px;top:10px;z-index:5;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--chalk);background:transparent;color:var(--chalk);font-size:14px;font-weight:500}
+.vig{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .8s;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.6))}
+.stage::before,.stage::after{content:"";position:absolute;left:0;right:0;height:0;background:#000;z-index:3;transition:height .7s}
+.stage::before{top:0}.stage::after{bottom:0}
+.stage.cine::before{height:11%}.stage.cine::after{height:max(15%,58px)}.stage.cine .vig{opacity:1}
+.stage.cine #mach{bottom:calc(max(15%,58px) - 6px)}
+#mach{transition:bottom .7s}
+.stage.cine .status{top:calc(11% + 10px)}
+.cap{position:absolute;left:4%;right:4%;bottom:0;height:max(15%,58px);display:flex;align-items:center;justify-content:center;line-height:1.2;z-index:4;text-align:center;text-wrap:balance;font-size:clamp(15px,2.4vw,22px);font-weight:500;font-style:italic;color:#fff;opacity:0;pointer-events:none}
+.cap.on{animation:capin 3.2s ease forwards}
+@keyframes capin{0%{opacity:0}12%,82%{opacity:1}100%{opacity:0}}
+.pop{position:absolute;left:calc(50% - 120px);bottom:48%;z-index:4;font-weight:900;font-size:26px;color:var(--yel);text-shadow:0 3px 0 var(--ink);pointer-events:none;animation:pop 1.2s ease-out forwards;white-space:nowrap}
+@keyframes pop{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-90px) scale(1.15)}}
+</style>
+<main class="wrap">
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <svg id="mach" viewBox="0 0 400 320" aria-label="Gravity control box with a monster inside">
+    <defs><clipPath id="above"><rect x="0" y="0" width="400" height="190"/></clipPath></defs>
+    <ellipse cx="200" cy="312" rx="182" ry="8" fill="rgba(0,0,0,.28)"/>
+    <g clip-path="url(#above)">
+      <g id="mon">
+        <g id="sign" opacity="0"><rect x="287" y="50" width="6" height="56" fill="#0f1433"/><rect x="232" y="14" width="116" height="42" rx="7" fill="#fbfaf6" stroke="#0f1433" stroke-width="3"/><text id="signT" x="290" y="42" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="900" font-size="19" fill="#0f1433">NO.</text></g>
+        <g id="body">
+        <ellipse id="ringB" cx="290" cy="146" rx="84" ry="16" fill="none" stroke="#ffd23f" stroke-width="5" opacity="0" transform="rotate(-12 290 146)"/>
+        <path id="horns" d="M262 110 L254 84 L278 102 Z M318 110 L326 84 L302 102 Z" fill="#0f1433"/>
+        <path id="bodyP" d="M238 210 C236 150 252 99 290 98 C328 99 344 150 342 210 Z" fill="#0f1433"/>
+        <path d="M252 140 C254 118 266 106 280 103" stroke="#3a4380" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="290" cy="132" r="18" fill="#fbfaf6"/><circle id="pup" cx="284" cy="136" r="7.5" fill="#0f1433"/>
+        <g id="blush" opacity="0" fill="#ff4f8b"><ellipse cx="266" cy="150" rx="8" ry="4.5"/><ellipse cx="314" cy="150" rx="8" ry="4.5"/></g>
+        <path id="brow" fill="none" stroke="#ff4f8b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="mouth" fill="none" stroke="#fbfaf6" stroke-width="3" stroke-linecap="round"/>
+        <rect x="267" y="167" width="46" height="19" rx="4" fill="#ffd23f"/><text x="290" y="181" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="900" font-size="13" fill="#0f1433">9.81</text>
+        <g id="helmet" opacity="0"><path d="M248 104 C250 68 330 68 332 104 Z" fill="#ffd23f" stroke="#0f1433" stroke-width="3"/><path d="M290 72 V104" stroke="#0f1433" stroke-width="2.5"/><rect x="238" y="99" width="104" height="9" rx="4.5" fill="#ffd23f" stroke="#0f1433" stroke-width="3"/><circle cx="270" cy="88" r="6" fill="#fbfaf6" stroke="#0f1433" stroke-width="2"/></g>
+        <path id="ringF" d="M206 163 A84 16 -12 0 0 374 128" fill="none" stroke="#ffd23f" stroke-width="5" opacity="0"/>
+        </g>
+      </g>
+    </g>
+    <rect x="234" y="186" width="108" height="6" fill="#0f1433"/>
+    <rect x="30" y="190" width="340" height="118" rx="12" fill="#ffd23f" stroke="#0f1433" stroke-width="4"/>
+    <g fill="#0f1433"><circle cx="46" cy="206" r="4"/><circle cx="354" cy="206" r="4"/><circle cx="46" cy="292" r="4"/><circle cx="354" cy="292" r="4"/></g>
+    <text x="113" y="214" font-family="Rubik,sans-serif" font-weight="700" font-size="12" fill="#0f1433">on</text>
+    <text x="155" y="214" font-family="Rubik,sans-serif" font-weight="700" font-size="12" fill="#0f1433">off</text>
+    <rect x="196" y="226" width="150" height="58" rx="8" fill="#0f1433"/>
+    <text x="271" y="252" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="900" font-size="16" fill="#fbfaf6">Gravity control</text>
+    <text x="271" y="271" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="500" font-size="11.5" fill="#ffd23f">do not touch. seriously.</text>
+    <g fill="none" stroke="#0f1433" stroke-width="3"><circle cx="100" cy="258" r="22"/><path d="M100 258 L114 246" stroke="#ff4f8b" stroke-linecap="round"/></g>
+    <text x="100" y="296" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="10" fill="#0f1433">m/s²</text>
+    <g id="lid"><rect x="232" y="183" width="112" height="9" rx="3" fill="#ffd23f" stroke="#0f1433" stroke-width="3"/></g>
+    <g id="sw" tabindex="0" role="switch" aria-checked="true" aria-label="Gravity switch">
+      <rect x="78" y="118" width="124" height="84" fill="transparent"/>
+      <rect class="plate" x="104" y="180" width="72" height="12" rx="4" fill="#0f1433"/>
+      <g id="lev"><line x1="140" y1="186" x2="140" y2="165" stroke="#0f1433" stroke-width="8" stroke-linecap="round"/><g id="levTop"><line x1="140" y1="166" x2="140" y2="148" stroke="#0f1433" stroke-width="8" stroke-linecap="round"/><circle cx="140" cy="145" r="9.5" fill="#ff4f8b" stroke="#0f1433" stroke-width="3"/></g><g id="tape" fill="#c9c6bd" stroke="#0f1433" stroke-width="1.5"><rect x="132" y="161" width="16" height="8" rx="1.5" transform="rotate(-10 140 165)" style="display:none"/><rect x="132" y="160" width="16" height="8" rx="1.5" transform="rotate(12 140 164)" style="display:none"/><rect x="133" y="163" width="14" height="7" rx="1.5" style="display:none"/></g><g id="glue" opacity="0"><ellipse cx="140" cy="165" rx="7.5" ry="5.5" fill="#dff3ff" stroke="#0f1433" stroke-width="1.5"/><circle cx="137.5" cy="163.3" r="1.6" fill="#fff"/></g></g>
+    </g>
+    <g id="spark" opacity="0" fill="#fbfaf6"><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" transform="translate(116 140)"/><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" transform="translate(166 128) scale(.75)"/><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" transform="translate(122 172) scale(.6)"/><path d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z" transform="translate(170 166) scale(.9)"/></g>
+    <g id="piece" style="display:none"><line id="pieceL" stroke="#0f1433" stroke-width="8" stroke-linecap="round"/><circle id="pieceK" r="9.5" fill="#ff4f8b" stroke="#0f1433" stroke-width="3"/></g>
+    <g clip-path="url(#above)">
+      <path id="arm" fill="none" stroke="#0f1433" stroke-width="11" stroke-linecap="round"/>
+      <g id="hand"><g id="tube" style="display:none"><rect x="-34" y="-9" width="22" height="11" rx="3" fill="#fbfaf6" stroke="#0f1433" stroke-width="2"/><path d="M-34 -6 L-43 -3.5 L-34 -1 Z" fill="#ff4f8b" stroke="#0f1433" stroke-width="1.5"/></g><circle r="11" fill="#0f1433"/><path d="M-9 -5 h-9 M-10 1 h-10 M-9 7 h-7" stroke="#0f1433" stroke-width="5" stroke-linecap="round"/></g>
+    </g>
+  </svg>
+  <div class="vig"></div>
+  <div class="cap" id="cap"></div>
+  <div class="status"><span class="pill" id="pill">Gravity on</span><span class="pill mon" id="monP">Monster: Pebble</span><span id="quip">Flip the switch. See what happens.</span></div>
+  <button class="mute" id="mute" aria-pressed="false">Sound on</button>
+</div>
+
+<style>
+.modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0 0}
+.modes button{text-align:left;min-height:64px;padding:10px 14px;border-radius:14px;border:2px solid transparent;background:var(--deep);color:var(--chalk)}
+.modes b{display:block;font-size:17px}.modes span{font-size:13px;color:var(--mut)}
+.modes button[aria-selected=true]{background:var(--yel);color:var(--ink)}.modes button[aria-selected=true] span{color:#3a4380}
+@media(max-width:900px){.modes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<nav class="modes" role="tablist" aria-label="Modes">
+  <button role="tab" data-m="classic"><b>Classic</b><span>The original useless box</span></button>
+  <button role="tab" data-m="aura"><b>Aura farm</b><span>Score flips, chain combos</span></button>
+  <button role="tab" data-m="cinema"><b>Main character</b><span>Slow-mo, letterbox, drama</span></button>
+  <button role="tab" data-m="send"><b>Send mode</b><span>Dial in gravity first</span></button>
+  <button role="tab" data-m="belay"><b>Belay</b><span>The monster holds your rope</span></button>
+</nav>
+
+<style>
+.panel{padding:20px 0 8px}
+.panel h2{font-size:clamp(24px,3.4vw,32px);font-weight:900;margin-bottom:6px}
+.panel>p{color:var(--mut);margin:0 0 16px;max-width:65ch}
+.card{background:var(--deep);border-radius:18px;padding:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stats b{display:block;font-size:clamp(28px,4vw,40px);font-weight:900;color:var(--yel);line-height:1.1;white-space:nowrap}
+.stats span{font-size:14px;color:var(--mut)}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--chalk);color:var(--ink);font-weight:700}
+.btn.pink{background:var(--pink);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.ghost{background:transparent;color:var(--chalk);border:2px solid var(--mut)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.evo{margin-top:10px}.evo>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.evo span{color:var(--mut);font-size:14px}.evo b{font-size:24px;font-weight:900;color:var(--yel)}.evo p{margin:8px 0 0;font-size:14px;color:var(--mut)}
+</style>
+<section class="panel" data-p="classic">
+  <h2>The original useless box</h2>
+  <p>Turn gravity off. The monster turns it back on. It has a few moods: sometimes it peeks first, sometimes it fakes you out, sometimes it just stares. Space bar flips the switch too.</p>
+  <div class="stats">
+    <div class="card"><b id="sFl">0</b><span>times you turned gravity off</span></div>
+    <div class="card"><b id="sRe">0</b><span>times the monster fixed it</span></div>
+    <div class="card"><b id="sFa">–</b><span>monster's fastest reset</span></div>
+    <div class="card"><b id="sLo">–</b><span>longest float</span></div>
+  </div>
+  <div class="card evo"><div><span>Monster form</span><b id="evoN">Pebble</b></div><div class="bar"><i id="evoM"></i></div><p id="evoT"></p><p id="levT"></p></div>
+</section>
+
+<style>
+.aura{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.aura{grid-template-columns:1fr}}
+#auraN{font-size:clamp(40px,7vw,52px);font-weight:900;color:var(--yel);line-height:1}
+#rank{font-size:20px;font-weight:700;margin:6px 0 10px}
+.bar{height:14px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--pink);border-radius:99px;transition:width .4s}
+#next{font-size:14px;color:var(--mut);margin:6px 0 14px}
+#alog{list-style:none;margin:0;padding:0;font-size:15px}#alog li{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12)}#alog li:first-child{color:var(--yel);font-weight:700}
+#brag{font-size:14px;color:var(--mut);margin:10px 0 0}
+</style>
+<section class="panel" data-p="aura" hidden>
+  <h2>Aura farm</h2>
+  <p>Every flip farms aura. Flip again right after the monster resets it for a reflex bonus, and flip while it's still glaring at you to double up. The more you farm, the sneakier it gets.</p>
+  <div class="aura">
+    <div class="card"><div id="auraN">0</div><div id="rank">Gravity-bound</div><div class="bar"><i id="meter"></i></div><div id="next"></div>
+      <div class="row"><button class="btn" id="brg">Copy brag</button><button class="btn ghost" id="rst">Reset aura</button></div><p id="brag"></p></div>
+    <div class="card"><h3 style="font-size:17px;margin-bottom:6px">Aura log</h3><ul id="alog"><li style="color:var(--mut);font-weight:400">Flip the switch to start farming.</li></ul></div>
+  </div>
+</section>
+
+<style>
+.spd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.spd input{width:min(320px,100%);accent-color:var(--pink);height:44px}
+.spd output{font-weight:900;color:var(--yel);font-size:22px;white-space:nowrap}
+</style>
+<section class="panel" data-p="cinema" hidden>
+  <h2>Main character mode</h2>
+  <p>Letterbox bars, slow motion, a vignette and trailer narration. For when you need the whole gym to feel the moment you turned off gravity.</p>
+  <div class="card spd"><label for="spd">Slow-mo speed</label><input type="range" id="spd" min=".2" max="1" step=".05" value=".4"><output id="spdO">0.4×</output></div>
+</section>
+
+<style>
+.sendg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:640px){.sendg{grid-template-columns:1fr}}
+#dial{width:100%;max-width:260px;display:block;margin:0 auto;touch-action:none;cursor:grab}
+.read{text-align:center;margin-top:8px}.read b{font-size:clamp(36px,6vw,48px);font-weight:900;color:var(--yel);white-space:nowrap}.read span{display:block;color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--mut);background:transparent;color:var(--chalk);font-weight:500;white-space:nowrap}
+.chips button.on{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}
+select{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:0;background:var(--chalk);color:var(--ink);font-weight:700}
+#feel{font-size:18px;font-weight:500;margin:14px 0}#feel b{color:var(--yel)}
+#slog{margin:14px 0 0;padding-left:20px;font-size:15px}#slog li{padding:3px 0}#slog .big{font-weight:700;font-size:17px;color:var(--yel)}
+</style>
+<section class="panel" data-p="send" hidden>
+  <h2>Send mode</h2>
+  <p>Dial in the gravity, pick your project's grade, then send it. Every item on the wall feels your gravity setting. The monster does not accept your logbook entry.</p>
+  <div class="sendg">
+    <div class="card"><svg id="dial" viewBox="0 0 240 240" role="slider" tabindex="0" aria-label="Gravity dial in metres per second squared" aria-valuemin="0" aria-valuemax="25" aria-valuenow="9.81">
+      <circle cx="120" cy="120" r="114" fill="#0f1433"/><g id="ticks"></g>
+      <g id="knob"><circle cx="120" cy="120" r="62" fill="#ffd23f" stroke="#fbfaf6" stroke-width="4"/><circle cx="120" cy="120" r="48" fill="none" stroke="rgba(15,20,51,.18)" stroke-width="10"/><line x1="120" y1="120" x2="120" y2="66" stroke="#ff4f8b" stroke-width="8" stroke-linecap="round"/><circle cx="120" cy="120" r="10" fill="#0f1433"/></g>
+    </svg><div class="read"><b id="gNum">9.81</b> <span id="gPl">m/s² · Earth</span></div></div>
+    <div class="card">
+      <div class="chips" id="chips"></div>
+      <div class="row"><label for="grade">Your project</label><select id="grade"></select><button class="btn pink" id="send">Send it</button></div>
+      <div id="feel"></div>
+      <ol id="slog"></ol>
+      <div class="exc"><button class="btn ghost" id="fell">I fell off</button><p id="excT">Didn't send? The monster will hand you an excuse.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.exc{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.15);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.exc p{margin:0;flex:1 1 220px;font-size:16px}.exc p b{color:var(--yel)}
+.belay{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:520px){.belay{grid-template-columns:minmax(0,110px) minmax(0,1fr)}}
+#route{width:100%;height:auto;display:block}
+#bH{font-size:clamp(36px,6vw,48px);font-weight:900;color:var(--yel);line-height:1;white-space:nowrap}
+#bS{color:var(--mut);margin:4px 0 14px}
+#blog{list-style:none;margin:14px 0 0;padding:0;font-size:15px}#blog li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.12)}#blog li:first-child{color:var(--yel);font-weight:700}
+</style>
+<section class="panel" data-p="belay" hidden>
+  <h2>Belay mode</h2>
+  <p>Climb the 15 m route and clip every 3 m. The gravity monster is on belay. Yell "Take!" and hope it's paying attention. If you climb way above your last clip you might pump out.</p>
+  <div class="belay">
+    <div class="card" style="padding:10px"><svg id="route" viewBox="0 0 120 330" aria-label="Route with your climber and rope">
+      <rect x="20" y="0" width="80" height="330" rx="8" fill="#0f1433"/>
+      <g id="bolts"></g>
+      <path id="rope" fill="none" stroke="#ff4f8b" stroke-width="3" stroke-linecap="round"/>
+      <g id="climber"><circle r="9" fill="#ffd23f" stroke="#fbfaf6" stroke-width="2"/><path d="M-6 -6 L-13 -14 M6 -6 L13 -14 M-4 8 L-9 16 M4 8 L9 16" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/></g>
+      <g transform="translate(60 322)"><ellipse rx="14" ry="10" fill="#fbfaf6"/><circle cy="-2" r="4" fill="#0f1433"/></g>
+    </svg></div>
+    <div class="card"><div id="bH">0 m</div><div id="bS">On the ground. Monster is on belay.</div>
+      <div class="row"><button class="btn" id="bUp">Climb 1 m</button><button class="btn" id="bClip">Clip</button><button class="btn pink" id="bTake">Take!</button><button class="btn ghost" id="bLow">Lower me</button></div>
+      <ul id="blog"><li style="color:var(--mut);font-weight:400">Climb to start.</li></ul></div>
+  </div>
+</section>
+
+<style>footer{padding:18px 0 34px;color:var(--mut);font-size:14px}footer a{color:var(--chalk)}</style>
+<footer>"Feels like" grades use a made-up formula: your grade × (your gravity ÷ 9.81). Real gravity isn't a joke.<br>Made with Claude. <a href="/blog/gravity-switch/">Read the story</a>.</footer>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+let SPD=1,mode='classic',off=false,busy=false,sending=false,offAt=0,lastRestore=0,combo=0,dialG=9.81,muted=false,ac=null;
+const wait=ms=>new Promise(r=>setTimeout(r,ms/SPD));
+const st={flips:0,restores:0,fast:null,longest:0};
+const save={aura:0};
+try{Object.assign(save,JSON.parse(localStorage.getItem('gravsw')||'{}'))}catch(e){}
+const persist=()=>{try{localStorage.setItem('gravsw',JSON.stringify(save))}catch(e){}};
+
+const FLIPQ=['Gravity off. Chalk everywhere.','Everything floats. Including your ego.','Heel hook the ceiling.','Look ma, no weight.','Crash pads are now optional.'];
+const RESTORE=['Gravity restored.','Not on my watch.','Everything falls. Eventually.','That is MY switch.','Pick up your chalk.','9.81, as nature intended.'];
+const SIGNS=['NO.','9.81','Nice try','Sit down','Not today','Newton says hi','Denied'];
+const FLEX=["Didn't even look",'Held eye contact','Flipped it mid-yawn','Chalked up first','One-finger flip','Zero hesitation','Flipped it with a heel hook'];
+const AURAQ=['Aura rising.','The gym is watching.','The monster is getting annoyed.','Certified floater behavior.'];
+const CINEF=['In a world where everything falls…','one climber said: no.','They called gravity non-negotiable.','The chalk rose. The gym gasped.','Newton is typing…','Somewhere, a crash pad weeps.'];
+const CINER=['But gravity… had other plans.','The monster rises.','Physics always wins in the third act.','Roll credits. Everything falls.'];
+const INTRO={belay:'The monster is on belay. Good luck.',classic:'Flip the switch. See what happens.',aura:'Every flip farms aura. Combos stack.',cinema:'Slow motion. Letterbox. Maximum drama.',send:'Dial in your gravity, then send.'};
+const PRE=[['Zero-G',0],['Pluto',.62],['Moon',1.62],['Mars',3.71],['Earth',9.81],['Jupiter',24.79]];
+const RANKS=[[0,'Gravity-bound'],[400,'Chalk floater'],[1200,'Certified levitator'],[3000,"Newton's problem"],[7000,'Main character of the gym'],[15000,'Gravity has left the chat']];
+
+function snd(f1,f2,d,type,vol){if(muted)return;try{ac=ac||new AudioContext();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch(e){}}
+
+/* ---------- monster rig ---------- */
+const HID=150;let K=.8,form=-1;const shX=()=>290-46*K,shY=()=>210-60*K;
+const S={rise:HID,lid:0,lev:-30,hx:shX(),hy:shY(),arm:0,px:-6,py:4,sign:0,A:.3,push:0,sh:0,qx:150,qy:168,qa:30,broken:0,carry:0,tapes:0,ql:20,helmet:0,sp:0,gl:0};
+const L={stage:0,since:0,breaks:0},TH=[7,4,10],LEVN=['Brand new','Duct taped (fragile)','Crazy glued (sturdy)'];
+function levText(){$('#levT').textContent=`Lever: ${LEVN[L.stage]}${L.breaks?` · broken ${L.breaks} time${L.breaks>1?'s':''}`:''}`}
+const el={};for(const id of['mon','lid','lev','pup','brow','mouth','sign','signT','arm','hand','sw','levTop','piece','pieceL','pieceK','blush','tape','glue','tube','helmet','spark'])el[id]=document.getElementById(id);
+const knobPos=()=>{const a=S.qa*Math.PI/180;return{x:S.qx+S.ql*Math.sin(a),y:S.qy-S.ql*Math.cos(a)}};
+function setSign(t){el.signT.textContent=t;el.signT.setAttribute('font-size',t.length>8?14:19)}
+function render(){
+  if(S.carry){const k=knobPos();S.hx=k.x+15;S.hy=k.y-3}
+  if(S.push){const a=Math.asin(Math.max(-1,Math.min(1,(S.hx-16-140)/42)))*180/Math.PI;S.lev=Math.max(-30,Math.min(30,a));if(off&&S.lev<0)restored()}
+  el.mon.setAttribute('transform',`translate(0 ${S.rise})`);
+  el.lid.setAttribute('transform',`rotate(${115*S.lid} 344 190)`);
+  el.lev.setAttribute('transform',`rotate(${S.lev} 140 186)`);
+  el.pup.setAttribute('cx',290+S.px);el.pup.setAttribute('cy',132+S.py);
+  el.brow.setAttribute('d',`M271 ${111-4*S.A+6*S.sh} L290 ${109+8*S.A-10*S.sh} L309 ${111-4*S.A+6*S.sh}`);el.blush.setAttribute('opacity',S.sh);el.helmet.setAttribute('opacity',S.helmet);el.spark.setAttribute('opacity',S.sp);el.glue.setAttribute('opacity',S.gl);
+  if(S.broken){const k=knobPos();el.pieceL.setAttribute('x1',S.qx);el.pieceL.setAttribute('y1',S.qy);el.pieceL.setAttribute('x2',k.x);el.pieceL.setAttribute('y2',k.y);el.pieceK.setAttribute('cx',k.x);el.pieceK.setAttribute('cy',k.y)}
+  el.mouth.setAttribute('d',`M277 157 Q290 ${163-12*S.A-9*S.sh} 303 157`);
+  el.sign.setAttribute('opacity',S.sign);
+  const sx=shX(),sy=shY()+S.rise;
+  el.arm.style.display=el.hand.style.display=S.arm?'':'none';
+  el.arm.setAttribute('d',`M${sx} ${sy} Q${(sx+S.hx)/2} ${Math.min(sy,S.hy)-26} ${S.hx} ${S.hy}`);
+  el.hand.setAttribute('transform',`translate(${S.hx} ${S.hy})`);
+}
+const eo=t=>1-(1-t)**3,ei=t=>t*t*t,eio=t=>t<.5?4*t*t*t:1-((2-2*t)**3)/2;
+function tw(p,ms,ease=eio){ms=Math.max(16,ms/SPD);const f={};for(const k in p)f[k]=S[k];return new Promise(res=>{const t0=performance.now();const step=now=>{const t=Math.min(1,(now-t0)/ms),e=ease(t);for(const k in p)S[k]=f[k]+(p[k]-f[k])*e;render();t<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)})}
+const W8={classic:{normal:4,peek:2,slow:1,fake:1,slap:1,sign:1,stare:1},cinema:{slow:3,stare:3,sign:1,normal:1},send:{normal:3,sign:1,peek:1},belay:{normal:3,sign:1}};
+function pattern(){if((mode==='classic'||mode==='aura'||mode==='cinema')&&st.flips>=4&&L.since>=TH[L.stage]&&Math.random()<.5)return 'rage';let w=W8[mode];if(mode==='aura'){const l=Math.min(1,st.flips/15);w={normal:3-2*l,peek:1.5,slow:1-l*.5,fake:.5+2*l,slap:.5+2.5*l,sign:1+l,stare:.5+l}}
+  let tot=0;for(const k in w)tot+=w[k];let r=Math.random()*tot;for(const k in w){r-=w[k];if(r<=0)return k}return 'normal'}
+const anger=()=>mode==='aura'?Math.min(1,.2+st.flips/15):mode==='cinema'?.7:R(.1,.5);
+async function attack(p){
+  if(p==='rage')return rage();
+  let sp=(p==='slap'?.45:p==='slow'?2.4:1)*(form===4?.75:1);
+  if(S.rise>100){
+    await wait(p==='slap'?100:R(400,1000));
+    if(p==='peek'){await tw({lid:.5},220);await tw({rise:52},450,eo);await tw({px:-6,py:4},150);await wait(800)}
+    if(p==='fake'){await tw({lid:1},150,eo);await tw({rise:0},200,eo);S.hx=shX();S.hy=shY();S.arm=1;await tw({hx:206,hy:140},200,eo);await wait(250);await tw({hx:shX(),hy:shY()},150);S.arm=0;await tw({rise:HID},220,ei);await tw({lid:0},120);quip(pick(['…','Huh. Gone?','Is it safe?']));await wait(R(700,1400));sp=.45}
+  }
+  if(S.lid<1)await tw({lid:1},150*sp,eo);
+  if(S.rise>0)await tw({rise:0},260*sp,eo);
+  if(p==='sign'){setSign(pick(SIGNS));await tw({sign:1},140);await wait(950);await tw({sign:0},140)}
+  if(p==='stare'){const a=S.A;S.A=1;await tw({px:0,py:0},200);await wait(1300);S.A=a}
+  await tw({px:-6,py:4},110);
+  if(!S.arm){S.hx=shX();S.hy=shY()+S.rise;S.arm=1}
+  await tw({hx:180,hy:148},240*sp,eo);
+  S.push=1;await tw({hx:132,hy:150},150*Math.min(sp,1.4));S.push=0;
+  await wait(160*sp);
+}
+
+async function rage(){
+  const stg=L.stage,mega=stg===2;
+  if(S.lid<1)await tw({lid:1},120,eo);
+  if(S.rise>0)await tw({rise:0},200,eo);
+  S.A=1;S.sh=0;quip(mega?'The monster is beyond furious.':stg===1?'Not again. The monster is FURIOUS.':'The monster is FURIOUS.');
+  if(mode==='cinema')cap(mega?'This time… it uses everything it has.':'Something inside the box… snapped.');
+  for(let i=0;i<(mega?11:6);i++){snd(mega?70:95,40,.12,'sawtooth',mega?.09:.07);await tw({rise:mega?8:5},40);await tw({rise:0},40)}
+  setSign(mega?'RAAAAH':'GRRR');await tw({sign:1},90);await wait(450);await tw({sign:0},90);
+  await tw({px:-6,py:2},80);
+  if(!S.arm){S.hx=shX();S.hy=shY();S.arm=1}
+  await tw({hx:mega?186:176,hy:mega?96:116},mega?220:170,eo);
+  await tw({hx:158,hy:160},mega?60:80,ei);
+  const a=S.lev*Math.PI/180,bx=140+21*Math.sin(a),by=186-21*Math.cos(a);
+  L.breaks++;
+  if(mega){ // rips the whole lever off
+    S.qx=140;S.qy=186;S.qa=S.lev;S.ql=41;S.broken=1;el.lev.style.display='none';el.piece.style.display='';render();
+    snd(1800,120,.3,'square',.1);snd(90,30,.6,'sawtooth',.09);
+    tw({hx:205,hy:130},220,eo);
+    await tw({qx:112,qy:-70,qa:-420},420,eo);await wait(500);
+    await tw({qx:100,qy:186,qa:-452},420,ei);
+    snd(240,90,.12,'triangle',.07);await tw({qy:178},90,eo);await tw({qy:186},100,ei);
+  }else{ // top snaps off
+    S.qx=bx;S.qy=by;S.qa=S.lev;S.ql=20;S.broken=1;el.levTop.style.display='none';el.piece.style.display='';render();
+    snd(1600,180,.22,'square',.09);snd(140,40,.4,'sawtooth',.07);
+    tw({hx:200,hy:136},220,eo);
+    await tw({qx:118,qy:112,qa:-60},260,eo);
+    await tw({qx:86,qy:186,qa:-92},300,ei);
+    snd(260,120,.1,'triangle',.06);await tw({qy:180},80,eo);await tw({qy:186},90,ei);
+  }
+  quip('…');await tw({px:-9,py:6},200);await wait(700);
+  S.A=0;await tw({sh:1,py:8},600);quip(mega?'…that was a lot.':'…oops.');if(mode==='cinema')cap('Rage. Then regret.');
+  setSign('sorry');await tw({sign:1},220);await wait(1100);await tw({sign:0},200);
+  const home=mega?{qx:140,qy:186,qa:S.lev}:{qx:bx,qy:by,qa:S.lev};
+  if(stg===0){ // duct tape
+    const k=knobPos();await tw({hx:k.x+15,hy:k.y-3},500);await wait(200);
+    S.carry=1;await tw(home,800);S.carry=0;
+    quip('*sheepish duct tape noises*');if(mode==='cinema')cap('And then… duct tape.');
+    for(let i=0;i<3;i++){snd(2200,700,.18,'sawtooth',.035);await tw({hx:S.hx-4,hy:S.hy+6},90);await tw({hx:S.hx+4,hy:S.hy-6},90)}
+    S.broken=0;el.piece.style.display='none';el.levTop.style.display='';S.tapes=Math.min(3,S.tapes+1);
+    [...el.tape.children].forEach((r,i)=>r.style.display=i<S.tapes?'':'none');render();
+  }else if(stg===1){ // crazy glue
+    setSign('GLUE!');await tw({sign:1},120);quip('The monster shouts for crazy glue.');snd(520,260,.25,'square',.06);await wait(800);await tw({sign:0},120);
+    const k=knobPos();await tw({hx:k.x+15,hy:k.y-3},450);await wait(150);
+    S.carry=1;await tw(home,700);S.carry=0;
+    el.tube.style.display='';await tw({hx:bx+30,hy:by-2},250);
+    for(let i=0;i<3;i++){snd(1800,2600,.12,'sine',.04);await tw({hx:S.hx-3},80);await tw({hx:S.hx+3},80)}
+    await tw({gl:1},300);el.tube.style.display='none';
+    S.broken=0;el.piece.style.display='none';el.levTop.style.display='';S.tapes=0;[...el.tape.children].forEach(r=>r.style.display='none');render();
+    await tw({hx:bx+16,hy:by-4},200);setSign('hold…');await tw({sign:1},150);await wait(800);setSign('hold…!');await wait(700);await tw({sign:0},150);
+    quip('Crazy glue. Built different.');if(mode==='cinema')cap('Bonded. Forever. Probably.');
+  }else{ // helmet + full rebuild
+    quip('Okay. Safety first.');await tw({hx:shX(),hy:shY()},200);S.arm=0;
+    await tw({rise:HID},300,ei);await wait(700);S.helmet=1;S.sh=0;S.A=.2;snd(300,500,.15,'triangle',.05);
+    await tw({rise:0},350,eo);setSign('SAFETY FIRST');await tw({sign:1},150);await wait(1000);await tw({sign:0},150);
+    S.hx=shX();S.hy=shY();S.arm=1;const k=knobPos();await tw({hx:k.x+15,hy:k.y-3},500);await wait(150);
+    S.carry=1;await tw(home,800);S.carry=0;
+    quip('*professional repair noises*');if(mode==='cinema')cap('A full restoration.');
+    for(let i=0;i<5;i++){snd(320,180,.08,'square',.06);await tw({hx:S.hx-5,hy:S.hy+5},80);await tw({hx:S.hx+5,hy:S.hy-5},80)}
+    S.broken=0;el.piece.style.display='none';el.lev.style.display='';el.levTop.style.display='';S.tapes=0;S.gl=0;[...el.tape.children].forEach(r=>r.style.display='none');
+    snd(900,1800,.4,'sine',.06);await tw({sp:1},200);setSign('NEW!');await tw({sign:1},150);await wait(800);await tw({sp:0,sign:0},400);
+    quip('Brand new lever. Factory fresh.');
+  }
+  L.stage=(stg+1)%3;L.since=0;levText();
+  await tw({hx:180,hy:148},300);
+  S.push=1;await tw({hx:132,hy:150},650);S.push=0;
+  quip(stg===0?pick(['Taped. Gravity restored. Nobody saw that.','Good as new. Mostly.','It never happened.']):stg===1?'Glued and restored. That should hold.':'Brand new lever. Gravity restored. Safely.');
+  if(mode==='aura'){const b=mega?600:300;save.aura+=b;persist();updAura();popup(`+${b} aura`);const li=document.createElement('li');li.textContent=`+${b} · ${mega?'Made the monster rip the whole lever off':'Made the monster rage-break its own lever'}`;$('#alog').prepend(li)}
+  await wait(400);
+}
+async function retreat(){
+  if(S.arm){await tw({hx:shX(),hy:shY()},200);S.arm=0;render()}
+  await wait(220);if(off)return;
+  await tw({rise:HID},280,ei);S.helmet=0;if(off)return;
+  await tw({lid:0},130);
+}
+async function guard(){if(busy)return;busy=true;S.A=anger();S.sh=0;while(off)await attack(pattern());await retreat();busy=false;if(off)guard()}
+async function cameo(t){if(busy)return;busy=true;S.A=.6;await tw({lid:1},150,eo);await tw({rise:0},260,eo);setSign(t);await tw({sign:1},140);await wait(1300);await tw({sign:0},140);await tw({rise:HID},260,ei);await tw({lid:0},130);busy=false;if(off)guard()}
+
+/* ---------- events ---------- */
+const quip=t=>{$('#quip').textContent=t};
+function cap(t){const c=$('#cap');c.classList.remove('on');void c.offsetWidth;c.textContent=t;c.classList.add('on')}
+function setStatus(){const p=$('#pill');p.classList.toggle('off',off);p.textContent=off?'Gravity off':mode==='send'?`Gravity ${dialG.toFixed(2)}`:'Gravity on'}
+function fmt(s){return s==null?'–':s<60?s.toFixed(2)+' s':Math.floor(s/60)+'m '+Math.round(s%60)+'s'}
+function updStats(){$('#sFl').textContent=st.flips;$('#sRe').textContent=st.restores;$('#sFa').textContent=fmt(st.fast);$('#sLo').textContent=st.longest?fmt(st.longest):'–'}
+function flip(){
+  if(off||S.push)return;
+  off=true;offAt=performance.now();st.flips++;L.since++;el.sw.setAttribute('aria-checked','false');
+  tw({lev:30},110,eo);snd(260,900,.4,'sine',.07);setStatus();
+  for(const it of items){it.vy-=R(80,220);it.va+=R(-1.5,1.5)}
+  if(mode==='aura')farm();else if(mode==='cinema'){cap(pick(CINEF));quip('')}else quip(pick(FLIPQ));
+  updStats();guard();
+}
+function restored(){
+  off=false;const now=performance.now(),d=(now-offAt)/1000;lastRestore=now;st.restores++;
+  if(st.fast===null||d<st.fast)st.fast=d;st.longest=Math.max(st.longest,d);
+  el.sw.setAttribute('aria-checked','true');setStatus();snd(200,45,.3,'sawtooth',.08);save.xp=(save.xp||0)+1;persist();applyForm(true);
+  if(mode==='cinema'){cap(pick(CINER));quip('')}else quip(pick(RESTORE));updStats();
+}
+function popup(t){const p=document.createElement('div');p.className='pop';p.textContent=t;$('#stage').append(p);setTimeout(()=>p.remove(),1300)}
+function farm(){
+  const now=performance.now();let pts=Math.round(R(40,90)),why=pick(FLEX);
+  if(now-lastRestore<900){combo++;pts+=120;why='Reflex flip'}else if(now-lastRestore>4000)combo=0;
+  if(busy&&S.rise<40){pts*=2;why='Flipped it right in front of the monster'}
+  pts=Math.round(pts*(1+combo*.25));save.aura+=pts;persist();
+  popup(`+${pts} aura`);quip(pick(AURAQ));
+  const li=document.createElement('li');li.textContent=`+${pts} · ${why}${combo>1?` · combo ×${combo}`:''}`;
+  const log=$('#alog');if(!st.flips||log.children[0].style.color)log.innerHTML='';log.prepend(li);while(log.children.length>6)log.lastChild.remove();
+  updAura();
+}
+function rankOf(a){let i=0;while(i+1<RANKS.length&&a>=RANKS[i+1][0])i++;return i}
+function updAura(){const a=save.aura,i=rankOf(a);$('#auraN').textContent=a.toLocaleString();$('#rank').textContent=RANKS[i][1];
+  const nx=RANKS[i+1];$('#meter').style.width=nx?((a-RANKS[i][0])/(nx[0]-RANKS[i][0])*100)+'%':'100%';
+  $('#next').textContent=nx?`${(nx[0]-a).toLocaleString()} aura to ${nx[1]}`:'Max rank. Gravity fears you.'}
+$('#brg').onclick=async()=>{const t=`I've farmed ${save.aura.toLocaleString()} aura turning off gravity. Rank: ${RANKS[rankOf(save.aura)][1]}. The gravity monster is not okay.`;
+  try{await navigator.clipboard.writeText(t);$('#brag').textContent='Copied: '+t}catch(e){$('#brag').textContent='Select and copy: '+t}};
+$('#rst').onclick=()=>{save.aura=0;combo=0;persist();updAura();$('#alog').innerHTML='<li style="color:var(--mut);font-weight:400">Aura reset. Humble era.</li>';$('#brag').textContent=''};
+
+el.sw.addEventListener('click',flip);
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Enter')&&(e.target===document.body||e.target===el.sw)){e.preventDefault();flip()}});
+$('#mute').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted)};
+$('#spd').oninput=e=>{$('#spdO').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'×';if(mode==='cinema')SPD=+e.target.value};
+
+/* ---------- modes ---------- */
+const MODES=['classic','aura','cinema','send','belay'];
+function setMode(m){mode=m;$$('.modes button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$$('.panel').forEach(p=>p.hidden=p.dataset.p!==m);
+  $('#stage').classList.toggle('cine',m==='cinema');SPD=m==='cinema'?+$('#spd').value:1;quip(INTRO[m]);setStatus();
+  try{if(location.hash!=='#'+m)history.replaceState(null,'','#'+m)}catch(e){}}
+$$('.modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(MODES.includes(h)&&h!==mode)setMode(h)});
+
+/* ---------- gravity dial ---------- */
+const dial=$('#dial'),knob=$('#knob'),NS='http://www.w3.org/2000/svg';
+let tk='';for(let g=0;g<=25;g++){const a=(-135+270*g/25)*Math.PI/180,s=Math.sin(a),c=Math.cos(a),r1=g%5?96:88;
+  tk+=`<line x1="${120+s*r1}" y1="${120-c*r1}" x2="${120+s*104}" y2="${120-c*104}" stroke="#fbfaf6" stroke-width="${g%5?2:4}" stroke-linecap="round"/>`;
+  if(g%5===0)tk+=`<text x="${120+s*76}" y="${124-c*76}" text-anchor="middle" font-family="Rubik,sans-serif" font-size="12" font-weight="700" fill="#aab4f0">${g}</text>`}
+for(const[,v]of PRE){const a=(-135+270*v/25)*Math.PI/180;tk+=`<circle cx="${120+Math.sin(a)*109}" cy="${120-Math.cos(a)*109}" r="3.5" fill="#ff4f8b"/>`}
+$('#ticks').innerHTML=tk;
+const place=g=>{for(const[n,v]of PRE)if(Math.abs(g-v)<.3)return n;return ''};
+function feel(v,g){if(g<.05)return 'nothing at all. You were floating';const e=v*g/9.81;if(e<.5)return 'VB';return e>17.4?'V17+, off the scale':'V'+Math.round(e)}
+function setG(g){dialG=g;knob.setAttribute('transform',`rotate(${-135+270*g/25} 120 120)`);dial.setAttribute('aria-valuenow',g.toFixed(2));
+  const pl=place(g);$('#gNum').textContent=g.toFixed(2);$('#gPl').textContent='m/s² · '+(pl||'Custom planet');
+  $$('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.n===pl));
+  const v=+$('#grade').value;$('#feel').innerHTML=`At ${pl==='Zero-G'?'zero':pl||'this'} gravity your V${v} feels like <b></b>.`;$('#feel b').textContent=feel(v,g);setStatus()}
+$('#chips').innerHTML=PRE.map(([n,v])=>`<button data-n="${n}" data-v="${v}">${n} ${v}</button>`).join('');
+$$('#chips button').forEach(b=>b.onclick=()=>animG(+b.dataset.v,500));
+$('#grade').innerHTML=Array.from({length:18},(_,i)=>`<option value="${i}"${i===7?' selected':''}>V${i}</option>`).join('');
+$('#grade').onchange=()=>setG(dialG);
+function dragG(e){const b=dial.getBoundingClientRect();let a=Math.atan2(e.clientX-b.left-b.width/2,-(e.clientY-b.top-b.height/2))*180/Math.PI;a=Math.max(-135,Math.min(135,a));let g=(a+135)/270*25;for(const[,v]of PRE)if(Math.abs(g-v)<.3)g=v;setG(Math.round(g*100)/100)}
+dial.addEventListener('pointerdown',e=>{dial.setPointerCapture(e.pointerId);dragG(e)});
+dial.addEventListener('pointermove',e=>{if(dial.hasPointerCapture(e.pointerId))dragG(e)});
+dial.addEventListener('keydown',e=>{const d={ArrowUp:.1,ArrowRight:.1,ArrowDown:-.1,ArrowLeft:-.1,PageUp:1,PageDown:-1}[e.key];if(d){e.preventDefault();setG(Math.round(Math.max(0,Math.min(25,dialG+d))*100)/100)}});
+function animG(to,ms){const from=dialG;return new Promise(res=>{const t0=performance.now();const f=now=>{const t=Math.min(1,(now-t0)/ms);setG(from+(to-from)*eio(t));t<1?requestAnimationFrame(f):(setG(to),res())};requestAnimationFrame(f)})}
+$('#send').onclick=async()=>{
+  if(sending)return;sending=true;$('#send').disabled=true;
+  const g=dialG,v=+$('#grade').value,pl=place(g)||'custom-planet',log=$('#slog');log.innerHTML='';
+  const add=(t,c)=>{const li=document.createElement('li');li.textContent=t;if(c)li.className=c;log.append(li)};
+  for(const t of[`Dialing in ${g.toFixed(2)} m/s² (${pl})…`,'Chalking up. Excessively.','Visualizing the beta…','Sending…']){add(t);snd(500,520,.08,'square',.03);await wait(650)}
+  snd(400,1200,.35,'triangle',.07);
+  if(Math.abs(g-9.81)<.01){add(`Sent V${v} at full Earth gravity. That's a real send.`,'big');await cameo('Respect.')}
+  else{add(g>9.81?`Sent V${v} at ${pl} gravity. That's ${feel(v,g)}. Absolute unit.`:`Sent V${v} at ${pl} gravity. Felt like ${feel(v,g)}.`,'big');
+    await wait(700);const p=cameo('9.81');await animG(9.81,900);await p;add(`The gravity monster reset the dial. Your project is still V${v}.`)}
+  sending=false;$('#send').disabled=false};
+
+/* ---------- physics ---------- */
+const stage=$('#stage'),cv=$('#cv'),cx=cv.getContext('2d'),INK='#0f1433';
+let W=0,H=0,items=[],dust=[];
+const KINDS=['biner','chalk','hold','shoe','bag','draw','brush','hold','biner','chalk','draw'];
+const COL=['#ffd23f','#fbfaf6','#ff4f8b','#34d1bf','#ff4f8b','#ffd23f','#34d1bf','#ffd23f','#34d1bf','#fbfaf6','#ff4f8b'];
+const POS=[.04,.1,.16,.22,.28,.72,.78,.84,.9,.96,.5];
+function size(){const d=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  if(!items.length)items=KINDS.map((k,i)=>{const s=R(32,46);return{k,c:COL[i],s,r:s*.45,x:W*POS[i],y:H-12-s*.45,vx:0,vy:0,a:R(-.4,.4),va:0,sd:R(0,6)}});
+  for(const it of items){it.x=Math.min(Math.max(it.x,it.r),W-it.r);it.y=Math.min(it.y,H-12-it.r)}}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+function puff(x,y,v){for(let k=0;k<Math.min(14,v/60);k++)dust.push({x,y,vx:R(-90,90),vy:R(-130,-30),l:1,r:R(2,4.5)})}
+const DRAW={
+  biner(s,c){cx.lineWidth=s*.14;cx.strokeStyle=INK;cx.beginPath();cx.ellipse(0,0,s*.28,s*.46,0,0,7);cx.stroke();cx.lineWidth=s*.07;cx.strokeStyle=c;cx.stroke();cx.strokeStyle=INK;cx.lineWidth=s*.07;cx.beginPath();cx.moveTo(s*.27,-s*.12);cx.lineTo(s*.1,s*.22);cx.stroke()},
+  chalk(s){cx.fillStyle='#fbfaf6';cx.strokeStyle=INK;cx.lineWidth=2.5;cx.beginPath();cx.arc(0,0,s*.4,0,7);cx.fill();cx.stroke();cx.fillStyle='rgba(15,20,51,.25)';for(let k=0;k<5;k++){cx.beginPath();cx.arc(Math.cos(k*1.3)*s*.2,Math.sin(k*2.1)*s*.2,1.6,0,7);cx.fill()}},
+  hold(s,c,sd){cx.fillStyle=c;cx.strokeStyle=INK;cx.lineWidth=2.5;cx.beginPath();for(let k=0;k<=12;k++){const a=k/12*6.2832,r=s*.44*(1+.16*Math.sin(k*2.7+sd)),x=Math.cos(a)*r,y=Math.sin(a)*r*.8;k?cx.lineTo(x,y):cx.moveTo(x,y)}cx.closePath();cx.fill();cx.stroke();cx.fillStyle=INK;cx.beginPath();cx.arc(0,0,s*.07,0,7);cx.fill()},
+  shoe(s,c){cx.fillStyle=c;cx.strokeStyle=INK;cx.lineWidth=2.5;cx.beginPath();cx.moveTo(-s*.5,s*.18);cx.lineTo(s*.42,s*.18);cx.quadraticCurveTo(s*.56,s*.06,s*.42,-s*.04);cx.lineTo(s*.02,-s*.14);cx.lineTo(-s*.22,-s*.38);cx.lineTo(-s*.48,-s*.3);cx.closePath();cx.fill();cx.stroke();cx.fillStyle=INK;cx.fillRect(-s*.5,s*.13,s*.94,s*.1)},
+  bag(s,c){cx.fillStyle=c;cx.strokeStyle=INK;cx.lineWidth=2.5;cx.beginPath();cx.moveTo(-s*.3,-s*.28);cx.lineTo(-s*.3,s*.22);cx.quadraticCurveTo(0,s*.42,s*.3,s*.22);cx.lineTo(s*.3,-s*.28);cx.closePath();cx.fill();cx.stroke();cx.fillStyle='#fbfaf6';cx.beginPath();cx.ellipse(0,-s*.28,s*.3,s*.09,0,0,7);cx.fill();cx.stroke()},
+  draw(s,c){cx.fillStyle=c;cx.strokeStyle=INK;cx.lineWidth=2;cx.fillRect(-s*.07,-s*.2,s*.14,s*.4);cx.strokeRect(-s*.07,-s*.2,s*.14,s*.4);cx.lineWidth=s*.07;for(const y of[-.36,.36]){cx.beginPath();cx.ellipse(0,y*s,s*.12,s*.17,0,0,7);cx.stroke()}},
+  brush(s,c){cx.fillStyle=c;cx.strokeStyle=INK;cx.lineWidth=2.5;cx.beginPath();cx.rect(-s*.48,-s*.07,s*.6,s*.14);cx.fill();cx.stroke();cx.fillStyle=INK;cx.fillRect(s*.12,-s*.13,s*.12,s*.26);cx.lineWidth=2;for(let k=-2;k<=2;k++){cx.beginPath();cx.moveTo(s*.24,k*s*.05);cx.lineTo(s*.44,k*s*.06);cx.stroke()}}
+};
+let last=performance.now(),T=0;
+const floorY=()=>H-12-(mode==='cinema'?Math.max(.15*H,58)-6:0);
+function loop(now){
+  const dt=Math.min(.033,(now-last)/1000)*SPD;last=now;T+=dt;
+  const gf=off?-.035:(mode==='send'?dialG/9.81:1),float=gf<.08;
+  for(const it of items){
+    it.vy+=1500*gf*dt;
+    if(float){it.vx+=Math.sin(T*.8+it.sd)*16*dt;it.vy+=Math.cos(T*.7+it.sd*2)*12*dt;it.va+=Math.sin(T+it.sd)*.8*dt;it.vx*=.997;it.vy*=.997;if(Math.random()<.02*SPD)dust.push({x:it.x,y:it.y,vx:R(-8,8),vy:R(-20,-6),l:1,r:R(1,2.5)})}
+    it.x+=it.vx*dt;it.y+=it.vy*dt;it.a+=it.va*dt;
+    const fl=floorY()-it.r;
+    if(it.y>=fl){if(it.vy>380)puff(it.x,floorY(),it.vy);it.y=fl;it.vy=-it.vy*.3;if(Math.abs(it.vy)<40)it.vy=0;it.vx*=.85;it.va*=.6;if(!it.vy){it.vx*=.9;it.va*=.85}}
+    if(it.y<it.r+6){it.y=it.r+6;it.vy=Math.abs(it.vy)*.4}
+    if(it.x<it.r){it.x=it.r;it.vx=Math.abs(it.vx)*.6}if(it.x>W-it.r){it.x=W-it.r;it.vx=-Math.abs(it.vx)*.6}
+  }
+  for(const d of dust){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=(float?0:240*gf)*dt;d.vx*=.98;d.l-=dt*.7}
+  dust=dust.filter(d=>d.l>0);
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle='#fbfaf6';for(const d of dust){cx.globalAlpha=d.l*.7;cx.beginPath();cx.arc(d.x,d.y,d.r,0,7);cx.fill()}cx.globalAlpha=1;
+  for(const it of items){cx.save();cx.translate(it.x,it.y);cx.rotate(it.a);DRAW[it.k](it.s,it.c,it.sd);cx.restore()}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+
+/* ---------- monster evolution ---------- */
+const FORMS=[[0,'Pebble',.8],[8,'Boulder',1],[25,'Crag beast',1.12],[60,'Planetoid',1.22],[120,'Black hole',1.3]];
+const formOf=x=>{let i=0;while(i+1<FORMS.length&&x>=FORMS[i+1][0])i++;return i};
+function applyForm(announce){
+  const xp=save.xp||0,i=formOf(xp),[,n,k]=FORMS[i];K=k;
+  $('#body').setAttribute('transform',`translate(290 210) scale(${k}) translate(-290 -210)`);
+  for(const id of['ringB','ringF']){const r=document.getElementById(id);r.setAttribute('opacity',i>=3?1:0);r.setAttribute('stroke',i===4?'#ff4f8b':'#ffd23f')}
+  $('#horns').setAttribute('d',i>=2?'M260 112 L244 66 L280 100 Z M320 112 L336 66 L300 100 Z':'M262 110 L254 84 L278 102 Z M318 110 L326 84 L302 102 Z');
+  $('#bodyP').setAttribute('fill',i===4?'#000':'#0f1433');
+  $('#monP').textContent='Monster: '+n;$('#evoN').textContent=n;
+  const nx=FORMS[i+1];$('#evoM').style.width=nx?((xp-FORMS[i][0])/(nx[0]-FORMS[i][0])*100)+'%':'100%';
+  $('#evoT').textContent=nx?`Every gravity reset feeds it. ${nx[0]-xp} more until it becomes a ${nx[1].toLowerCase()}.`:'Final form. It resets gravity faster now. Good luck.';
+  if(announce&&i>form&&form>=0){popup(`It evolved: ${n}!`);quip(`The monster evolved into a ${n.toLowerCase()}.`);if(mode==='cinema')cap(`The monster… has become a ${n.toLowerCase()}.`);snd(120,700,.7,'sawtooth',.06)}
+  form=i;render();
+}
+
+/* ---------- excuse generator ---------- */
+const EXC=[['Humid','It was way too humid. Basically swimming.'],['Spun','That hold definitely spun.'],['Warm-up',"Wasn't trying. That was a warm-up burn."],['Bad skin','Skin was not in condition.'],['Too short','The beta is for tall people.'],['Chalk','Too much chalk. Or not enough.'],['New shoes','New shoes. Not broken in yet.'],['9.81','Gravity was on. Obviously.'],['Wet hold','Someone sweated on that crimp.']];
+$('#fell').onclick=()=>{const[sg,t]=pick(EXC);$('#excT').innerHTML='Official excuse: <b></b>';$('#excT b').textContent=t;snd(300,150,.3,'triangle',.06);cameo(sg)};
+
+/* ---------- belay mode ---------- */
+const B={h:0,hv:0,clip:0,busy:false},yOf=h=>300-h*19,bx=i=>60+((i/3)%2?-13:13);
+$('#bolts').innerHTML=[3,6,9,12,15].map(i=>`<circle cx="${bx(i)}" cy="${yOf(i)}" r="${i===15?6:4}" fill="#fbfaf6"/>`).join('');
+function drawB(){const y=yOf(B.hv);$('#climber').setAttribute('transform',`translate(60 ${y})`);
+  $('#rope').setAttribute('d',B.clip&&B.clip<=Math.max(B.hv,B.clip)?`M60 316 L${bx(B.clip)} ${yOf(B.clip)} L60 ${y}`:`M60 316 L60 ${y}`);
+  $('#bH').textContent=Math.round(B.hv)+' m'}
+function moveTo(h,ms,ease=eio){return new Promise(res=>{const f=B.hv,t0=performance.now();const st=n=>{const t=Math.min(1,(n-t0)/ms);B.hv=f+(h-f)*ease(t);drawB();t<1?requestAnimationFrame(st):res()};requestAnimationFrame(st)})}
+function blog(t){const l=$('#blog');if(l.children[0]&&l.children[0].style.color)l.innerHTML='';const li=document.createElement('li');li.textContent=t;l.prepend(li);while(l.children.length>6)l.lastChild.remove()}
+function bState(){const run=B.h-B.clip;
+  $('#bS').textContent=B.h===0?'On the ground. Monster is on belay.':B.clip===15?'Anchors clipped. Sent! Lower off when ready.':run>0?`${run} m above your last clip${run>3?'. Getting runout…':'.'}`:'Clipped in. Feeling safe-ish.';
+  $('#bUp').disabled=B.busy||B.h>=15||B.clip===15;$('#bClip').disabled=B.busy||!(B.h>0&&B.h%3===0&&B.h>B.clip);
+  $('#bTake').disabled=$('#bLow').disabled=B.busy||B.h===0}
+async function drop(dest,ms,sign,text){B.busy=true;bState();blog(text);cameo(sign);snd(500,80,.5,'sawtooth',.06);await moveTo(dest,ms,ms>900?eio:ei);B.h=dest;if(B.h===0)B.clip=0;B.busy=false;bState()}
+$('#bUp').onclick=async()=>{if(B.busy||B.h>=15)return;B.busy=true;B.h++;snd(600,640,.05,'square',.03);await moveTo(B.h,220);B.busy=false;
+  const run=B.h-B.clip;if(run>3&&Math.random()<(run-3)*.2){const d=Math.max(0,B.h-2*run-1);await drop(d,550,'Whipper!',`Pumped out at ${B.h} m. Took a ${B.h-d} m whipper.`);return}bState()};
+$('#bClip').onclick=()=>{B.clip=B.h;snd(900,1200,.08,'square',.04);if(B.h===15){blog('Clipped the anchors. Sent!');cameo('Nice.')}else blog(`Clipped at ${B.h} m.`);drawB();bState()};
+$('#bTake').onclick=async()=>{const r=Math.random(),h=B.h,c=Math.min(B.clip,h);
+  if(r<.5){const d=Math.max(0,2*c-h);d<h?await drop(d,450,'Got you',`Took at ${h} m. Caught clean${h>c?` after ${h-d} m of air`:''}. Rest up.`):(blog(`Took at ${h} m. Tight rope. Monster is weirdly attentive.`),cameo('Got you'))}
+  else if(r<.7){const d=Math.max(0,2*c-h-2);await drop(d,600,'Slack!',`Yelled take. Monster fed out a big loop of slack. ${h-d} m of air.`)}
+  else if(r<.85)await drop(0,1800,'Snack break','The monster went for a snack and lowered you to the ground. Mid-route.');
+  else{B.busy=true;bState();blog('Short-roped! Yanked off your feet. You are now very clipped in.');cameo('Too tight');await moveTo(h+.6,150,eo);await moveTo(h,300);B.busy=false;bState()}};
+$('#bLow').onclick=async()=>{B.busy=true;bState();blog(B.clip===15?'Lowered off the anchors. Clean send.':'Lowered to the ground.');await moveTo(0,Math.max(600,B.h*140));B.h=0;B.clip=0;B.busy=false;drawB();bState()};
+applyForm(false);drawB();bState();levText();
+render();setG(9.81);updAura();updStats();
+const h=location.hash.slice(1);setMode(MODES.includes(h)?h:'classic');
+}
+</script>
+</body></html>
