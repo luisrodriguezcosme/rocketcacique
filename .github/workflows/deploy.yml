@@ -36,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: luisrodriguezcosme/bobblehead-boxing
+          ref: 35c8aff428282cc7e3a5ed661d5d5d6a17726a86 # locked to version 1; delete this line to follow the newest version again
           token: ${{ secrets.GAME_TOKEN }}
           path: game
           persist-credentials: false
